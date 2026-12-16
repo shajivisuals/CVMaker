@@ -203,6 +203,16 @@ textarea{resize:vertical;min-height:70px}
 .t-rosa .main h2{color:#fff;border-color:rgba(255,255,255,.7)}
 .t-rosa .sm1{margin-bottom:22px}
 .t-rosa .i2 em{font-style:italic;opacity:1}.t-rosa .i2 b{font-size:15px}
+/* Photo-free layout: collapse the photo slot cleanly when the user opts out. */
+.no-photo .ph{display:none!important}
+.t-samuel.no-photo header{height:auto;min-height:150px;padding:30px 44px}
+.t-francisco.no-photo .sb{margin-top:30px;padding-top:34px}
+.t-francisco.no-photo .mn{padding-top:42px}
+.t-pedro.no-photo{grid-template-rows:150px 1fr}
+.t-pedro.no-photo header{padding-left:34px}
+.t-pedro.no-photo .side{padding-top:30px}
+.t-rosa.no-photo{grid-template-rows:165px 1fr}
+.t-rosa.no-photo header{padding-top:38px}
 @media print{.ph.ghost{visibility:hidden}.t-classic .ph.ghost,.t-modern .ph.ghost,.t-bold .ph.ghost{display:none}}
 
 .right{max-height:calc(100vh - 24px);overflow:auto;scrollbar-gutter:stable}
@@ -433,7 +443,9 @@ html{scroll-behavior:smooth;scroll-padding-top:18px}
    <div class="photo"><div class="pv" id="pv"></div>
     <div><input type="file" id="photo" accept="image/*" hidden>
     <button class="btn sec sm" onclick="photo.click()">Upload photo</button>
-    <button class="btn sec sm" id="rmph">Remove</button></div></div>
+    <button class="btn sec sm" id="rmph" type="button">Remove uploaded photo</button>
+    <label class="photo-toggle"><input type="checkbox" id="showPhoto" checked style="width:auto;margin:0 6px 0 0"> Show photo circle on CV</label></div></div>
+    <p class="hint">Prefer a CV without a photo? Untick “Show photo circle on CV” to remove the circle and adjust the template layout.</p>
    <label>Full name</label><input data-k="name" autocomplete="off">
    <label>Job title</label><input data-k="title">
    <div class="row"><div><label>Email</label><input data-k="email"></div><div><label>Phone</label><input data-k="phone"></div></div>
@@ -502,6 +514,7 @@ DEMO.edu[0].desc='CGPA: 3.6 / 4.0';
 let S;
 try{S=JSON.parse(localStorage.getItem('cvmaker2')||'null')}catch(e){}
 S=S||structuredClone(DEMO);
+if(typeof S.showPhoto!=='boolean')S.showPhoto=true;
 S.f=Object.assign({web:'',skills2:'',certs:'',achv:'',refs:'',volunteer:'',courses:'',publications:'',interests:''},S.f);S.proj=S.proj||[E1()];
 if(!TPLS.find(t=>t.id==S.tpl))S.tpl=TPLS[0].id;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -533,10 +546,10 @@ const crow=(k,v,lab)=>v?`<div class="cr"><i>${ico(k)}</i><span>${lab?`<small>${l
 const card=h=>h?`<div class="cd">${h}</div>`:'';
 function paint(p,t,col){
  col=col||S.color;const f=S.f,pr=S.proj||[];
- p.className='paper t-'+t.b+' '+t.x;p.style.setProperty('--c',col);p.style.setProperty('--ink','#14213D');
+ p.className='paper t-'+t.b+' '+t.x+(S.showPhoto===false?' no-photo':'');p.style.setProperty('--c',col);p.style.setProperty('--ink','#14213D');
  const sk=spl(f.skills),so=spl(f.skills2),lg=spl(f.langs);
  const chips=a=>a.length?`<div class="chips">${a.map(s=>`<span>${esc(s)}</span>`).join('')}</div>`:'';
- const ph=S.photo?`<div class="ph" style="background-image:url(${S.photo})"></div>`:`<div class="ph ghost" style="background-image:${GH}"></div>`;
+ const ph=S.showPhoto===false?'':(S.photo?`<div class="ph" style="background-image:url(${S.photo})"></div>`:`<div class="ph ghost" style="background-image:${GH}"></div>`);
  const ct=lab=>crow('tel',f.phone,lab&&'PHONE')+crow('mail',f.email,lab&&'EMAIL')+crow('pin',f.addr,lab&&'ADDRESS')+crow('web',f.web,lab&&'WEBSITE');
  const ctH=`<div class="ct">${[f.email,f.phone,f.addr,f.web].filter(Boolean).map(c=>`<div>${esc(c)}</div>`).join('')}</div>`;
  const sum=f.summary?`<p>${esc(f.summary).replace(/\n/g,'<br>')}</p>`:'';
@@ -595,6 +608,8 @@ function syncForm(){
  $$('.tp').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==S.tpl));
  $$('.sw').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c==S.color));
  $('#pv').style.backgroundImage=S.photo?`url(${S.photo})`:'';
+ $('#showPhoto').checked=S.showPhoto!==false;
+ $('#pv').style.opacity=S.showPhoto===false?'.35':'1';
  buildLists();
  updateChecklist();
 }
@@ -625,9 +640,10 @@ $('#photo').addEventListener('change',e=>{
   const n=400,c=document.createElement('canvas');c.width=c.height=n;
   const m=Math.min(img.width,img.height);
   c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,n,n);
-  S.photo=c.toDataURL('image/jpeg',.85);syncForm();upd()};img.src=r.result};
+  S.photo=c.toDataURL('image/jpeg',.85);S.showPhoto=true;syncForm();upd()};img.src=r.result};
  r.readAsDataURL(file);
 });
+$('#showPhoto').addEventListener('change',e=>{S.showPhoto=e.target.checked;syncForm();upd();toast(e.target.checked?'Photo circle is visible on your CV.':'Photo circle removed from your CV.')});
 $('#rmph').onclick=()=>{S.photo='';$('#photo').value='';syncForm();upd()};
 $('#clear').onclick=()=>{if(confirm('Clear everything?')){Object.keys(S.f).forEach(k=>S.f[k]='');S.exp=[E1()];S.edu=[E1()];S.proj=[E1()];S.photo='';syncForm();upd()}};
 $('#demo').onclick=()=>{const t=S.tpl,c=S.color;S=structuredClone(DEMO);S.tpl=t;S.color=c;syncForm();upd()};
